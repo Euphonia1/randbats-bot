@@ -8,7 +8,6 @@ The project has three parts:
 - **GameNetwork** ([model/](model/)) is a transformer that reads one player's fog-of-war view of a battle. It outputs a policy over the legal actions, a win probability, and "belief" guesses about the opponent's hidden moves, item, ability and Tera type.
 - **PPO self-play** ([model/train.py](model/train.py)) trains it. The scripts in [play_showdown/](play_showdown/) test the result against random play, against [Foul Play](https://github.com/pmariglia/foul-play) (an open-source search bot), against you on a local server, or online.
 
-This guide takes you from a fresh clone to a trained network and a measured win rate.
 
 ## Repository layout
 
@@ -62,27 +61,10 @@ export JAX_COMPILATION_CACHE_DIR=~/.cache/jax
 cd simulator/tools && npm install && cd ../..        # installs pokemon-showdown 0.11
 ```
 
-To check the simulator, run its test suite (about 2,600 tests):
-
-```bash
-cd simulator && pytest -q && cd ..
-```
 
 ## 2. Train
 
-### A smoke test first
 
-This run finishes in about 3 minutes on a CPU. It checks that everything is wired up before you spend GPU hours:
-
-```bash
-JAX_PLATFORMS=cpu python model/train.py --run-dir runs/smoke \
-    --num-envs 32 --rollout-steps 16 --minibatch-size 256 \
-    --iterations 4 --eval-every 2 --device cpu --precision fp32
-```
-
-You should see the parameter count, then one line per iteration and an `eval:` line every 2 iterations.
-
-### A real run
 
 ```bash
 python model/train.py --run-dir runs/my_run
@@ -160,7 +142,7 @@ Pass any `checkpoint.pt` or `snapshots/NNNNN.pt` to the scripts below. They run 
 JAX_PLATFORMS=cpu python play_showdown/play.py --checkpoint runs/my_run/checkpoint.pt --vs-random 20 --quiet
 ```
 
-A well-trained network should win close to all of them. Our 6-layer network won 10 of 10, while 4 iterations of the smoke test won 1 of 4.
+
 
 To play it yourself, leave out `--vs-random`. Then:
 
@@ -189,7 +171,7 @@ python play_showdown/vs_foulplay.py runs/my_run/snapshots/01000.pt --battles 200
 
 This prints one JSON line with wins, losses and the score. Add `--out runs/my_run/foulplay.jsonl` to keep it, and `--log` to save Foul Play's own output. `--greedy` plays the network's likeliest action, as training's background evaluation does. Foul Play gets 100 ms of search per decision (`--search-time-ms`), and 8 copies of it play at once (`--processes`). On our 24-core machine, 200 battles take about 4 minutes.
 
-**How precise is a score?** Over *n* battles the standard error is about 0.5/√n, which is ±0.035 at 200 battles. Compare runs over several snapshots, not single evaluations. For reference, our 6-layer belief network averages about 0.375 over its last ten 200-battle evaluations, and its best single evaluation was 0.455.
+
 
 To score every snapshot automatically while training, add `--foulplay-battles 200` to the training command. Results appear in the training log and in `foulplay.jsonl`.
 
@@ -208,14 +190,12 @@ Search costs seconds per decision, so these evaluations are much slower.
 [play_online.py](play_showdown/play_online.py) logs the network in to play.pokemonshowdown.com and accepts [Gen 9] Random Battle challenges. Search is on by default here; `--no-search` turns it off.
 
 ```bash
-python play_showdown/play_online.py --name SomeBotName --checkpoint runs/my_run/checkpoint.pt --accept-from YourShowdownName
+python play_showdown/play_online.py --name SomeBotName --checkpoint runs/my_run/checkpoint.pt 
 ```
 
-A free name needs no password. For a registered one, put the password in `SHOWDOWN_PASSWORD` or type it when asked. `--accept-from` makes it ignore challenges from anyone else.
+A free name needs no password. For a registered one, put the password in `SHOWDOWN_PASSWORD` or type it when asked. 
 
-### 3.5 Plotting
 
-[figures/plot_foulplay.py](figures/plot_foulplay.py) plots each run's Foul Play score against training samples and writes `figures/foulplay_by_architecture.png`. It needs `pip install matplotlib`. The runs it draws are listed in `SHOWN` at the top of the script, so add yours there.
 
 ## The runs in `runs/selfplay/`
 
@@ -225,11 +205,3 @@ These are the runs behind our results. Each has its `config.json`, its `log.json
 |---|---|---|---|
 | `4_layers_belief`, `6_layers_item_belief`, `8_layers_belief` | 4, 6, 8 | yes | Current architecture. To load the 4- and 8-layer ones, set `TRANSFORMER_LAYERS` to match. |
 | `4_layers`, `6_layers`, `8_layers` | 4, 6, 8 | no | Trained before the belief heads were added (commit `59805bc`). Their weights do not load into the current `GameNetwork`. Use an earlier commit to play them. |
-
-## Troubleshooting
-
-- **First iterations are slow, or the script sits at startup.** That is JAX compiling. Set `JAX_COMPILATION_CACHE_DIR` so it only happens once per batch shape.
-- **Out of GPU memory.** Lower `--num-envs` or `--minibatch-size`. The training script already stops JAX from grabbing most of the GPU up front, so PyTorch can share it.
-- **`Pokemon Showdown is not installed`** or **`Node.js is not on the PATH`.** Run `npm install` in `simulator/tools` with Node on your PATH. Inside a conda env, the `foulplay` env's `bin/` folder provides Node.
-- **`something is already listening on port 8000`.** Another server is running: pass `--port`, or `--no-server` to use the running one.
-- **`Missing key(s) in state_dict` when loading a checkpoint.** The values in `model/config.py`, or the code version, do not match the ones the checkpoint was trained with.
