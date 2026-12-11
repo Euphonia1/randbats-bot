@@ -24,7 +24,7 @@ The project has three parts:
 | [play_showdown/play_online.py](play_showdown/play_online.py) | Plays a checkpoint on play.pokemonshowdown.com. |
 | [play_showdown/search.py](play_showdown/search.py) | Optional decision-time search (determinized pUCT) guided by the network. |
 | [figures/plot_foulplay.py](figures/plot_foulplay.py) | Plots each run's win rate against Foul Play. |
-| `runs/selfplay/` | Our runs: their configs, training logs and Foul Play scores. |
+| `runs/selfplay/` | Our runs: their configs, training logs and Foul Play scores. Weights are not added, file sizes are too large.|
 
 ## 1. Install
 
