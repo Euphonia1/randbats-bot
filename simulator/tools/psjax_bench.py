@@ -1,8 +1,8 @@
 """Benchmark this engine on complete Gen 9 Random Battles.
 
 The counterpart to `tools/showdown_bench.js`: both play uniformly random legal
-choices until every battle has ended, and both report the same fields. See the
-"Benchmarks" section of the README for what the two engines are and aren't
+choices until every battle has ended, and both report the same fields. See
+"Against Showdown itself" in NOTES.md for what the two engines are and aren't
 doing equally, which the raw numbers do not show.
 
 Compilation is reported apart from throughput because it is a fixed startup

@@ -51,7 +51,7 @@ honest account of what is and is not modelled.
 #     each of a few hundred divisions.
 #
 # Two more rules keep the step itself fast on GPU, where it was half as fast
-# before them (see "Running on GPU" in the README):
+# before them (see "Running on GPU" in NOTES.md):
 #
 #   * No scatters: state is written with `state.set_at`, never `.at[].set`. Each
 #     scatter is a kernel of its own behind a copy of its operand.

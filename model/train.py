@@ -14,11 +14,11 @@ autocast unless `--precision fp32`.
 
 In an `opponent_pool` share of the battles the other side is not the network
 but a snapshot of it from an earlier evaluation, drawn uniformly each
-iteration from all of them, or from those of the last `pool_window`
-iterations, and the network learns from its own side only. Against
-nothing but its current self, a game of simultaneous moves can send it round
-in circles: each version learns to beat the last, forgetting what beat the one
-before. The pool keeps it playing against its whole past (fictitious self-play).
+iteration from the newest `pool_window` of them (all of them for 0), and the
+network learns from its own side only. Against nothing but its current self,
+a game of simultaneous moves can send it round in circles: each version learns
+to beat the last, forgetting what beat the one before. The pool keeps it
+playing against its past as well (fictitious self-play).
 
 The reward is undiscounted: 1 for a win and 0 for a loss, paid when the battle
 ends, and nothing before. A tie pays 0.5 to each side, and so does a battle
@@ -105,7 +105,7 @@ class TrainConfig:
     rollout_steps: int = 64  # decisions every battle plays between updates
     max_turns: int = 500  # a battle still going at this turn ends as a tie
     opponent_pool: float = 0.25  # share of battles against a past snapshot, not the current network
-    pool_window: int = 0  # draw that snapshot from the last this many iterations; 0 from all
+    pool_window: int = 10  # draw that snapshot from the newest this many; 0 from all
     # PPO
     lr: float = 3e-4
     epochs: int = 4  # passes over each rollout
@@ -378,7 +378,7 @@ class Trainer:
         if not 0 <= cfg.opponent_pool <= 1:
             raise ValueError(f"opponent_pool is a share, 0 to 1, not {cfg.opponent_pool}")
         if cfg.pool_window < 0:
-            raise ValueError(f"pool_window is a number of iterations, not {cfg.pool_window}")
+            raise ValueError(f"pool_window is a number of snapshots, not {cfg.pool_window}")
         self.cfg = cfg
         self.device = torch.device(("cuda" if torch.cuda.is_available() else "cpu")
                                    if cfg.device == "auto" else cfg.device)
@@ -567,12 +567,10 @@ class Trainer:
         return sorted(int(p.stem) for p in self.snapshots.glob("*.pt"))
 
     def pool_iterations(self) -> list[int]:
-        """The snapshots the opponent pool draws from: those of the last
-        `pool_window` iterations, or all of them for 0; the newest, should
-        none be that recent."""
+        """The snapshots the opponent pool draws from: the newest `pool_window`
+        of them, or all of them for 0."""
         every, window = self.snapshot_iterations(), self.cfg.pool_window
-        recent = [i for i in every if not window or i >= self.iteration - window]
-        return recent or every[-1:]
+        return every[-window:] if window else every
 
     def snapshot_path(self, iteration: int) -> pathlib.Path:
         return self.snapshots / f"{iteration:05d}.pt"

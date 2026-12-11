@@ -1,5 +1,5 @@
 {
-  "num_envs": 4000,
+  "num_envs": 2048,
   "rollout_steps": 64,
   "max_turns": 500,
   "opponent_pool": 0.25,
